@@ -26,9 +26,7 @@ namespace TypescriptGenerator.Converters
             if(!type.IsEnum)
                 throw new ArgumentException($"Type '{type.FullName}' is not an enum");
 
-            var translatedNamespace = settings.EnumsIntoSeparateFile
-                ? "Enums"
-                : NamespaceTranslator.Translate(type.Namespace, namespaceSettings);
+            var translatedNamespace = NamespaceTranslator.Translate(type.Namespace, namespaceSettings);
             return new TypescriptEnum(
                 type.Namespace, 
                 translatedNamespace,

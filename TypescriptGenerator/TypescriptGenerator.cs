@@ -25,42 +25,64 @@ namespace TypescriptGenerator
         public List<ITypeConverter> CustomTypeConverters => InterfaceSettings.PropertySettings.TypeConverters;
 
         public string DefaultFilename { get; set; } = "models.d.ts";
-        public string DefaultEnumFilename { get; set; } = "enums.d.ts";
+        public string DefaultEnumFilename
+        {
+            get => EnumSettings.DefaultFilename;
+            set => EnumSettings.DefaultFilename = value;
+        }
 
         public void Generate()
         {
             var types = CollectTypes();
-            IEnumerable<ITypescriptObject> namespacedTypes = types;
-            var hasEnums = false;
-            if (EnumSettings.EnumsIntoSeparateFile)
-            {
-                var enums = types.OfType<TypescriptEnum>().ToList();
-                hasEnums = enums.Any();
-                if (hasEnums)
-                {
-                    var enumFormatter = new TypescriptEnumFormatter(FormatterSettings);
-                    var lines = new List<string>();
-                    foreach (var @enum in enums)
-                    {
-                        var formattedEnum = enumFormatter.Format(@enum);
-                        lines.Add(formattedEnum);
-                    }
-                    var outputFilePath = Path.Combine(OutputDirectory, DefaultEnumFilename);
-                    File.WriteAllLines(outputFilePath, lines);
+            var enums = types.OfType<TypescriptEnum>().ToList();
+            var interfaces = types.Except(enums).ToList();
 
-                    namespacedTypes = types.Except(enums);
-                }
-            }
-
+            var enumFiles = enums
+                .GroupBy(x => NamespaceFileFinder.GetFileContainingEnum(x.OriginalNamespace, NamespaceSettings, DefaultEnumFilename))
+                .ToDictionary(g => g.Key, g => g.ToList());
             var namespaceOrganizer = new NamespaceOrganizer(new NamespaceOrganizerSettings(NamespaceModifiers, NamespaceSettings));
-            var namespaces = namespaceOrganizer.Organize(namespacedTypes.ToList());
+            var namespaces = namespaceOrganizer.Organize(interfaces);
             var files = namespaces
                 .GroupBy(x => x.OutputFilename ?? DefaultFilename)
                 .ToDictionary(g => g.Key, g => g.ToList());
-            var namespaceFormatter = new TypescriptNamespaceFormatter(
-                FormatterSettings, 
-                new TypeDeterminer(InterfaceSettings.PropertySettings, EnumSettings, NamespaceSettings));
-            var importResolver = new ImportResolver(files, NamespaceSettings, DefaultFilename);
+            var filesUsedForInterfacesAndEnums = files.Keys.Intersect(enumFiles.Keys).ToList();
+            if (filesUsedForInterfacesAndEnums.Any())
+                throw new InvalidOperationException(
+                    $"Files cannot contain both interfaces and enums: {string.Join(", ", filesUsedForInterfacesAndEnums)}");
+
+            EnumFileAliasValidator.Validate(
+                enumFiles.Keys,
+                namespaces);
+
+            WriteEnumFiles(enumFiles);
+            WriteInterfaceFiles(files, [.. enumFiles.Keys]);
+        }
+
+        private void WriteEnumFiles(Dictionary<string, List<TypescriptEnum>> enumFiles)
+        {
+            var enumFormatter = new TypescriptEnumFormatter(FormatterSettings);
+            foreach (var kvp in enumFiles)
+            {
+                var filename = kvp.Key;
+                var fileEnums = kvp.Value;
+                var lines = fileEnums.Select(enumFormatter.Format);
+                var outputFilePath = Path.Combine(OutputDirectory, filename);
+                File.WriteAllLines(outputFilePath, lines);
+            }
+        }
+
+        private void WriteInterfaceFiles(
+            Dictionary<string, List<TypescriptNamespace>> files,
+            HashSet<string> enumFilenames)
+        {
+            var typeDeterminer = new TypeDeterminer(InterfaceSettings.PropertySettings, EnumSettings, NamespaceSettings);
+            var namespaceFormatter = new TypescriptNamespaceFormatter(FormatterSettings, typeDeterminer);
+            var importResolver = new ImportResolver(
+                files,
+                enumFilenames,
+                NamespaceSettings,
+                DefaultFilename,
+                DefaultEnumFilename);
             foreach (var kvp in files)
             {
                 var filename = kvp.Key;
@@ -68,10 +90,6 @@ namespace TypescriptGenerator
                 var lines = new List<string>();
                 var imports = importResolver.ResolveForFile(fileNamespaces, filename);
                 lines.AddRange(imports);
-                if(EnumSettings.EnumsIntoSeparateFile && hasEnums)
-                {
-                    lines.Add($"import * as Enums from './{DefaultEnumFilename.RemoveSuffix(".ts")}';");
-                }
                 if(lines.Any())
                     lines.Add("");
                 foreach (var ns in fileNamespaces)

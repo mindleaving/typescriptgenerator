@@ -9,13 +9,11 @@ namespace TypescriptGenerator.Formatter
     public class TypescriptNamespaceFormatter
     {
         private readonly GeneralFormatterSettings settings;
-        private readonly TypescriptEnumFormatter enumFormatter;
         private readonly TypescriptInterfaceFormatter interfaceFormatter;
 
         public TypescriptNamespaceFormatter(GeneralFormatterSettings settings, TypeDeterminer typeDeterminer)
         {
             this.settings = settings;
-            enumFormatter = new TypescriptEnumFormatter(settings);
             interfaceFormatter = new TypescriptInterfaceFormatter(settings, typeDeterminer);
         }
 
@@ -39,8 +37,6 @@ namespace TypescriptGenerator.Formatter
         {
             switch (typescriptObject)
             {
-                case TypescriptEnum typescriptEnum:
-                    return enumFormatter.Format(typescriptEnum);
                 case TypescriptInterface typescriptInterface:
                     return interfaceFormatter.Format(typescriptInterface);
                 default:

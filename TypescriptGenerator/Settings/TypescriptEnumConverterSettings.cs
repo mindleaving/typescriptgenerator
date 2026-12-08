@@ -4,7 +4,7 @@ namespace TypescriptGenerator.Settings
 {
     public class TypescriptEnumConverterSettings
     {
-        public bool EnumsIntoSeparateFile { get; set; }
+        public string DefaultFilename { get; set; } = "enums.ts";
         public List<string> Modifiers { get; } = [];
     }
 }

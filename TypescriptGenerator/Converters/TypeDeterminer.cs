@@ -87,9 +87,14 @@ namespace TypescriptGenerator.Converters
                 return new TypeDeterminerResult(propertyType.Name, []);
             if (IsPrimitiveType(propertyType))
                 return new TypeDeterminerResult(PrimitiveTypes[propertyType], []);
-            if (propertyType.IsEnum && enumSettings.EnumsIntoSeparateFile)
+            if (propertyType.IsEnum)
             {
-                return new TypeDeterminerResult("Enums." + propertyType.Name, [propertyType]);
+                var enumFilename = NamespaceFileFinder.GetFileContainingEnum(
+                    propertyType.Namespace,
+                    namespaceSettings,
+                    enumSettings.DefaultFilename);
+                var enumFileAlias = EnumFileAliasGenerator.Generate(enumFilename);
+                return new TypeDeterminerResult($"{enumFileAlias}.{propertyType.Name}", [propertyType]);
             }
 
             if (propertyType.IsDictionary(out var keyType, out var valueType))

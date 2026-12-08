@@ -1,0 +1,10 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: sleep infinity
+    volumes:
+      - /home/jan/git/typescriptgenerator:/workspaces/typescriptgenerator:cached
+      - /home/jan/development/dotnet/user-secrets/shehrd:/home/vscode/.microsoft/usersecrets
+      - /home/jan/development/claude:/home/vscode/.claude

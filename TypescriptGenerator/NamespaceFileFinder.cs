@@ -17,5 +17,16 @@ namespace TypescriptGenerator
                 return defaultFilename;
             return matchingNamespaceSetting.Filename ?? defaultFilename;
         }
+
+        public static string GetFileContainingEnum(
+            string enumNamespace,
+            List<NamespaceSettings> namespaceSettings,
+            string defaultEnumFilename)
+        {
+            var matchingNamespaceSetting = namespaceSettings.GetMostSpecificMatch(enumNamespace);
+            if (matchingNamespaceSetting == null)
+                return defaultEnumFilename;
+            return matchingNamespaceSetting.EnumFilename ?? defaultEnumFilename;
+        }
     }
 }

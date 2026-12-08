@@ -91,6 +91,35 @@ namespace TypescriptGenerator.Test
             Assert.That(actual.Dependencies, Is.EquivalentTo(new [] { typeof(GenericClass<,>), typeof(Product) }));
         }
 
+        [Test]
+        public void EnumWithoutNamespaceSettingsUsesDefaultEnumFileAlias()
+        {
+            var sut = new TypeDeterminer(CreatePropertySettings(), enumSettings, namespaceSettings);
+
+            var actual = sut.Determine(typeof(ProductType));
+
+            Assert.That(actual.FormattedType, Is.EqualTo("Enums.ProductType"));
+            Assert.That(actual.Dependencies, Is.EquivalentTo(new[] { typeof(ProductType) }));
+        }
+
+        [Test]
+        public void EnumUsesAliasOfConfiguredEnumFile()
+        {
+            var configuredNamespaceSettings = new List<NamespaceSettings>
+            {
+                new NamespaceSettings("TestObjects")
+                {
+                    Translation = "Models",
+                    EnumFilename = "product-enums.ts"
+                }
+            };
+            var sut = new TypeDeterminer(CreatePropertySettings(), enumSettings, configuredNamespaceSettings);
+
+            var actual = sut.Determine(typeof(ProductType));
+
+            Assert.That(actual.FormattedType, Is.EqualTo("ProductEnums.ProductType"));
+        }
+
         private class GenericClass<T1,T2>
         {
             public T1 Item1 { get; set;  }

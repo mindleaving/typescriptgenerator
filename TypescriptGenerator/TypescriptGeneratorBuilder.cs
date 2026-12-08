@@ -54,11 +54,6 @@ namespace TypescriptGenerator
             generator.ExcludedTypes.Add(typeof(T));
             return generator;
         }
-        public static TypescriptGenerator EnumsIntoSeparateFile(this TypescriptGenerator generator)
-        {
-            generator.EnumSettings.EnumsIntoSeparateFile = true;
-            return generator;
-        }
         public static TypescriptGenerator EnumModifiers(this TypescriptGenerator generator, params string[] modifiers)
         {
             foreach (var modifier in modifiers)
@@ -131,7 +126,6 @@ namespace TypescriptGenerator
         public static TypescriptGenerator ReactDefaults(this TypescriptGenerator generator)
         {
             return generator
-                .EnumsIntoSeparateFile()
                 .EnumModifiers("export")
                 .NamespaceModifiers("export");
         }

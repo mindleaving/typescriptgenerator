@@ -10,5 +10,6 @@
         public string Namespace { get; }
         public string Translation { get; set; }
         public string Filename { get; set; }
+        public string EnumFilename { get; set; }
     }
 }

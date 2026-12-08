@@ -19,7 +19,6 @@ namespace TypescriptGenerator.Test
                 .Exclude<ProductNamingHelper>()
                 .Include<LocalType>()
                 .SetOutputDirectory(@"C:\Temp")
-                .EnumsIntoSeparateFile()
                 .EnumModifiers("export")
                 .NamespaceModifiers("export")
                 .ConfigureNamespace(
